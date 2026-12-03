@@ -93,6 +93,12 @@ variable "gateway_arn" {
   default     = null
 }
 
+variable "code_interpreter_arn" {
+  description = "AgentCore Code Interpreter the agent may start sessions on."
+  type        = string
+  default     = null
+}
+
 variable "kms_key_arn" {
   description = "KMS key used by platform resources."
   type        = string

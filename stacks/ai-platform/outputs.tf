@@ -49,6 +49,11 @@ output "gateway_url" {
   value       = try(module.gateway[0].gateway_url, null)
 }
 
+output "code_interpreter_id" {
+  description = "AgentCore Code Interpreter ID."
+  value       = try(module.code_interpreter[0].code_interpreter_id, null)
+}
+
 output "agent_runtimes" {
   description = "Deployed agent runtimes."
   value = {

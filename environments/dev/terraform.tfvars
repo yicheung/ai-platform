@@ -13,6 +13,7 @@ alarm_emails       = []
 enable_knowledge_base    = true
 enable_agentcore_memory  = true
 enable_agentcore_gateway = true
+enable_code_interpreter  = true
 
 # Step 1: apply with image_tag unset -> creates the ECR repo.
 # Step 2: build + push the ARM64 image (make agent-push AGENT=sample-agent),

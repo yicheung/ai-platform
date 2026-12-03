@@ -17,6 +17,7 @@ enable_model_invocation_logging = true
 enable_knowledge_base    = true
 enable_agentcore_memory  = true
 enable_agentcore_gateway = true
+enable_code_interpreter  = true
 
 agents = {
   sample-agent = {

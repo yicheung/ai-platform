@@ -23,5 +23,6 @@ module "platform" {
   # AgentCore
   enable_agentcore_memory  = var.enable_agentcore_memory
   enable_agentcore_gateway = var.enable_agentcore_gateway
+  enable_code_interpreter  = var.enable_code_interpreter
   agents                   = var.agents
 }

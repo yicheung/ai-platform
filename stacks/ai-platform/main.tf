@@ -135,6 +135,19 @@ module "gateway" {
   tags               = local.tags
 }
 
+module "code_interpreter" {
+  source = "../../modules/agentcore-code-interpreter"
+  count  = var.enable_code_interpreter ? 1 : 0
+
+  name                 = "${local.name_prefix}-sandbox"
+  network_mode         = var.code_interpreter_network_mode
+  subnet_ids           = module.networking.private_subnet_ids
+  security_group_ids   = [module.networking.agent_security_group_id]
+  workspace_bucket_arn = module.storage.bucket_arns["agent-artifacts"]
+  kms_key_arn          = module.kms.key_arn
+  tags                 = local.tags
+}
+
 module "agent_runtime" {
   source   = "../../modules/agentcore-runtime"
   for_each = local.deployable_agents
@@ -151,12 +164,13 @@ module "agent_runtime" {
   endpoints          = each.value.endpoints
   jwt_authorizer     = var.agent_jwt_authorizer
 
-  allowed_model_arns = local.allowed_model_arns
-  guardrail_arn      = module.guardrail.guardrail_arn
-  knowledge_base_arn = try(module.knowledge_base[0].knowledge_base_arn, null)
-  memory_arn         = try(module.memory[0].memory_arn, null)
-  gateway_arn        = try(module.gateway[0].gateway_arn, null)
-  kms_key_arn        = module.kms.key_arn
+  allowed_model_arns   = local.allowed_model_arns
+  guardrail_arn        = module.guardrail.guardrail_arn
+  knowledge_base_arn   = try(module.knowledge_base[0].knowledge_base_arn, null)
+  memory_arn           = try(module.memory[0].memory_arn, null)
+  gateway_arn          = try(module.gateway[0].gateway_arn, null)
+  code_interpreter_arn = try(module.code_interpreter[0].code_interpreter_arn, null)
+  kms_key_arn          = module.kms.key_arn
 
   environment_variables = merge(
     {
@@ -168,6 +182,7 @@ module "agent_runtime" {
     var.enable_knowledge_base ? { KNOWLEDGE_BASE_ID = module.knowledge_base[0].knowledge_base_id } : {},
     var.enable_agentcore_memory ? { MEMORY_ID = module.memory[0].memory_id } : {},
     var.enable_agentcore_gateway ? { GATEWAY_URL = module.gateway[0].gateway_url } : {},
+    var.enable_code_interpreter ? { CODE_INTERPRETER_ID = module.code_interpreter[0].code_interpreter_id } : {},
     each.value.environment_variables,
   )
 

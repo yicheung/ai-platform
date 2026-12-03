@@ -168,6 +168,20 @@ data "aws_iam_policy_document" "runtime" {
   }
 
   dynamic "statement" {
+    for_each = var.code_interpreter_arn == null ? [] : [var.code_interpreter_arn]
+    content {
+      sid = "CodeInterpreter"
+      actions = [
+        "bedrock-agentcore:StartCodeInterpreterSession",
+        "bedrock-agentcore:InvokeCodeInterpreter",
+        "bedrock-agentcore:StopCodeInterpreterSession",
+        "bedrock-agentcore:GetCodeInterpreterSession",
+      ]
+      resources = [statement.value]
+    }
+  }
+
+  dynamic "statement" {
     for_each = var.kms_key_arn == null ? [] : [var.kms_key_arn]
     content {
       sid       = "Kms"

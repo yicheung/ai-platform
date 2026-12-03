@@ -25,10 +25,12 @@ ai-platform/
 │   ├── agentcore-runtime/      # Agent runtime + execution role + named endpoints
 │   ├── agentcore-memory/       # Memory + long-term strategies (semantic, preferences, summaries)
 │   ├── agentcore-gateway/      # MCP tool gateway (IAM or JWT inbound auth)
+│   ├── agentcore-code-interpreter/ # Sandbox for agent-generated code (microVM per session)
 │   └── observability/          # Model invocation logging, alarms, SNS, dashboard
 ├── agents/
 │   └── sample-agent/           # Strands agent container for AgentCore Runtime (ARM64)
 ├── docs/architecture.md
+├── TODO.md                     # Roadmap + deliberately deferred work
 ├── .github/workflows/terraform.yml
 ├── Makefile
 ├── .tflint.hcl
@@ -77,18 +79,14 @@ make kb-sync ENV=dev
 - **Least-privilege roles per agent.** Each runtime role can only invoke the allowed model /
   inference-profile ARNs and the platform's guardrail, KB, memory and gateway.
 - **Platform wiring via env vars.** Runtimes receive `MODEL_ID`, `GUARDRAIL_ID`,
-  `GUARDRAIL_VERSION`, `KNOWLEDGE_BASE_ID`, `MEMORY_ID`, `GATEWAY_URL`.
+  `GUARDRAIL_VERSION`, `KNOWLEDGE_BASE_ID`, `MEMORY_ID`, `GATEWAY_URL`, `CODE_INTERPRETER_ID`.
+- **Untrusted code runs in Code Interpreter**, in `SANDBOX` network mode (no network) by
+  default, with S3 access limited to `agent-artifacts/code-interpreter/`.
 - **Model invocation logging is an account+region singleton.** If several environments
   share one account/region, enable it in only one (`enable_model_invocation_logging`).
 - **Knowledge base uses S3 Vectors** to avoid OpenSearch Serverless' baseline cost; switch the
   module's `storage_configuration` if you need hybrid search.
 
-## Next steps / TODO
+## Roadmap
 
-- [ ] Enable CloudWatch Transaction Search (one-time per account) for AgentCore traces in
-      CloudWatch GenAI Observability
-- [ ] Add `aws_bedrockagentcore_gateway_target` resources for your tools (Lambda / OpenAPI / MCP)
-- [ ] Add identity: Cognito/Okta user pool + `agent_jwt_authorizer` / `gateway_jwt_authorizer`
-- [ ] Scope down the CI deploy role (`bootstrap/variables.tf: ci_role_policy_arns`)
-- [ ] Optional modules: AgentCore Browser / Code Interpreter, Bedrock prompt management,
-      provisioned throughput, cost budgets (`aws_budgets_budget`) per environment
+See [TODO.md](TODO.md) for planned work and the items we've deliberately put on hold.

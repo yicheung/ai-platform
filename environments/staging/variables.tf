@@ -85,6 +85,12 @@ variable "enable_agentcore_gateway" {
   default     = true
 }
 
+variable "enable_code_interpreter" {
+  description = "Create AgentCore Code Interpreter."
+  type        = bool
+  default     = true
+}
+
 variable "agents" {
   description = "Agents to host on AgentCore Runtime (see stacks/ai-platform/variables.tf)."
   type = map(object({

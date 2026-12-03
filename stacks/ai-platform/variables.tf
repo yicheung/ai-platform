@@ -174,6 +174,18 @@ variable "gateway_lambda_target_arns" {
   default     = []
 }
 
+variable "enable_code_interpreter" {
+  description = "Create an AgentCore Code Interpreter (sandbox for agent-generated code)."
+  type        = bool
+  default     = true
+}
+
+variable "code_interpreter_network_mode" {
+  description = "SANDBOX (no network, default), PUBLIC or VPC."
+  type        = string
+  default     = "SANDBOX"
+}
+
 variable "agent_jwt_authorizer" {
   description = "Inbound OAuth for agent runtimes (null = IAM auth)."
   type = object({
