@@ -1,0 +1,79 @@
+name: terraform
+
+on:
+  pull_request:
+    paths: ["**.tf", "**.tfvars", "**.hcl", ".github/workflows/terraform.yml"]
+  push:
+    branches: [main]
+    paths: ["**.tf", "**.tfvars", "**.hcl", ".github/workflows/terraform.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write       # GitHub OIDC -> AWS
+  pull-requests: write  # plan comments
+
+env:
+  TF_IN_AUTOMATION: "true"
+  AWS_REGION: us-east-1
+
+jobs:
+  static:
+    name: fmt / validate / lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~1.14"
+      - run: terraform fmt -check -recursive
+      - run: make validate
+      - uses: terraform-linters/setup-tflint@v4
+      - run: make lint
+
+  plan:
+    name: plan (${{ matrix.env }})
+    needs: static
+    if: vars.AWS_DEPLOY_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [dev, staging, prod]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~1.14"
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - run: terraform -chdir=environments/${{ matrix.env }} init -backend-config=backend.hcl -input=false
+      - run: terraform -chdir=environments/${{ matrix.env }} plan -input=false -no-color -out=tfplan
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tfplan-${{ matrix.env }}
+          path: environments/${{ matrix.env }}/tfplan
+
+  apply-dev:
+    name: apply (dev)
+    needs: plan
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: dev   # add required reviewers on staging/prod environments
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~1.14"
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: tfplan-dev
+          path: environments/dev
+      - run: terraform -chdir=environments/dev init -backend-config=backend.hcl -input=false
+      - run: terraform -chdir=environments/dev apply -input=false tfplan
